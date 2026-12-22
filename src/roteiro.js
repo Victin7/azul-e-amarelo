@@ -13,7 +13,7 @@ export const ALT = {
 }
 export const CENAS = [
   { id: 'natal', fotos: [1, 2], ceu: { hor: -.6, luz: .8 },
-    h: 'Tudo começou num Natal.', p: 'Natal de 2025. Foi quando a gente se conheceu.', contador: true },
+    h: 'Tudo começou num Natal.', p: 'Natal de 2025. Foi quando a gente se conheceu.', contador: true, dica: 'Toque nas fotos' },
   { id: 'construir', fotos: [3, 5, 4], ceu: { hor: -.6, luz: 1 },
     h: 'Pincelada por pincelada.', p: 'Ninguém pinta uma noite estrelada de uma vez. A gente foi se construindo com o tempo.' },
   { id: 'tempestade', fotos: [10, 9], ceu: { hor: -.6, luz: .12, temp: 1 },

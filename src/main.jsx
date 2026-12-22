@@ -67,7 +67,7 @@ function App() {
     let px = null, x0 = 0, y0 = 0
     const des = ev => { px = x0 = ev.clientX; y0 = ev.clientY; e.toque(ev.clientX / innerWidth, 1 - ev.clientY / e.h) }
     const mov = ev => { if (px !== null) { e.arrasta(ev.clientX - px); px = ev.clientX } if (px !== null || ev.pointerType === 'mouse') e.toque(ev.clientX / innerWidth, 1 - ev.clientY / e.h) }
-    const sol = ev => { if (px !== null && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 12 && e.naEstrela(ev.clientX, ev.clientY)) { e.celebra(); setEstrela(true) } px = null }
+    const sol = ev => { if (px !== null && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 12) { e.reage(ev.clientX, ev.clientY); if (e.naEstrela(ev.clientX, ev.clientY)) { e.celebra(); setEstrela(true) } } px = null }
     const can = () => { px = null }
     const vis = () => { ant = performance.now(); if (document.hidden) som.current?.pause(); else if (som.current?.dataset.on) som.current.play().catch(() => {}) }
     const L = [['resize', red], ['pointerdown', des], ['pointermove', mov], ['pointerup', sol], ['pointercancel', can]]

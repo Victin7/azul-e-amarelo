@@ -21,7 +21,7 @@ export default class Cena3D {
     this.pt = { x: .5, y: .5, f: 0, sx: 0, sy: 0 }; this.anelV = .12; this.anelA = 0; this.arvA = 0; this.roloX = 0; this.fogo = 99; this.brilho = 0
     this.mundo = { hor: .44, campo: 0, luz: 1, temp: 0, esc: .9, vila: 1 }
     this.tops = []
-    this.fazCeu(); this.carrega(aoCarregar); this.fazFotos(); this.fazAnel(); this.fazArvore(); this.fazFogos(); this.fazNeve()
+    this.fazCeu(); this.carrega(aoCarregar); this.fazFotos(); this.fazAnel(); this.fazArvore(); this.fazFogos(); this.fazNeve(); this.fazCoracoes()
     this.tamanho()
   }
   mat(f, v, u, o = {}) { return new T.ShaderMaterial({ fragmentShader: f, vertexShader: v, uniforms: u, transparent: true, ...o }) }
@@ -108,6 +108,31 @@ export default class Cena3D {
     this.neve = new T.Points(g, this.mat(S.NEVE_F, S.NEVE_V, this.uN, { depthWrite: false })); this.neve.frustumCulled = false; this.neve.renderOrder = 8; this.cena.add(this.neve)
   }
 
+  // corações 3D que saltam do toque
+  fazCoracoes() {
+    const f = new T.Shape(); f.moveTo(0, -.5); f.bezierCurveTo(-.95, .1, -.5, .72, 0, .3); f.bezierCurveTo(.5, .72, .95, .1, 0, -.5)
+    const g = new T.ExtrudeGeometry(f, { depth: .16, bevelEnabled: true, bevelSize: .07, bevelThickness: .08, bevelSegments: 3, curveSegments: 10 }); g.center()
+    const m = this.mat('precision highp float;varying vec3 vN,vC;void main(){vec3 n=normalize(vN);float l=.74+.42*max(dot(n,normalize(vec3(-.4,.7,.6))),0.);float e=pow(max(dot(n,normalize(vec3(-.25,.5,.85))),0.),26.);gl_FragColor=vec4(vC*l+e*.55,1.);}',
+      'varying vec3 vN,vC;void main(){vN=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);vC=instanceColor;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', {}, { transparent: false })
+    const N = 48; this.cor = new T.InstancedMesh(g, m, N); this.cor.frustumCulled = false; this.cor.renderOrder = 7
+    const K = [AMARELO, [.16, .42, .86], CLARO, [.36, .62, .95]], c = new T.Color()
+    this.cs = Array.from({ length: N }, (_, i) => { this.cor.setColorAt(i, c.setRGB(...K[i % 4])); return { v: 9 } }); this.ci = 0; this.o = new T.Object3D()
+    this.cor.visible = false; this.cena.add(this.cor)
+  }
+  reage(px, py) {
+    const n = new T.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), z = 2.2, k = (CAM - z) / CAM
+    const x = n.x * this.mw * k, y = n.y * MEIA * k, q = this.calmo ? 4 : 12
+    for (let i = 0; i < q; i++) {
+      const a = i / q * 6.283 + Math.random() * .5, f = 1.1 + Math.random() * 1.5
+      Object.assign(this.cs[this.ci++ % this.cs.length], { v: 0, x, y, z, a: Math.cos(a) * f, b: Math.sin(a) * f + 1.5, c: (Math.random() - .3) * 2.2, r: Math.random() * 6, g: (Math.random() - .5) * 9, t: .15 + Math.random() * .17 })
+    }
+    const R = this.raio || (this.raio = new T.Raycaster()); R.setFromCamera(n, this.cam)
+    const h = R.intersectObjects([...this.fotos.flat(), ...(this.anel.visible ? this.anel.children : []), ...(this.arv.visible ? this.enf : [])].filter(m => m.visible))[0]
+    if (h && !(h.object.userData.g > 0)) h.object.userData.g = 1
+  }
+  // volta completa com impulso; devolve o ângulo extra
+  giro(m, dt) { const u = m.userData; if (!(u.g > 0)) return 0; u.g = Math.max(0, u.g - dt / 1.5); const p = 1 - u.g; return (1 - Math.pow(1 - p, 3)) * Math.PI * 2 }
+
   tamanho() {
     const el = this.r.domElement, w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight
     if (this.w === w && Math.abs(h - (this.h || 0)) < 2) return
@@ -158,6 +183,7 @@ export default class Cena3D {
         const l = (k + i) % 2 ? 1 : -1, z = this.calmo ? 0 : 1
         m.position.set(this.fx + z * l * ((1 - a) * 3.2 - b * 3.4) + this.pt.sx * .25, this.fy + z * ((1 - a) * -1.6 + (c.trigo ? Math.max(0, e - H + 1) * 8.3 : b * 2.6)) + Math.sin(t * .7 + i) * .05, z * ((1 - a) * -13 + b * 4.2))
         m.rotation.set(-this.pt.sy * .22 + z * b * .4, this.pt.sx * .5 + z * l * ((1 - a) * -1.1 + b * .8), z * l * (.045 + (1 - a) * .5 - b * .3))
+        const gi = this.giro(m, dt); if (gi) { const s = Math.sin(gi / 2); m.rotation.y += gi; m.position.z += s * 1.1 }
         m.scale.setScalar(this.fw); const q = m.material.uniforms; q.uR.value = Math.min(sua(-.5, .1, v), 1 - sua(sai + .1, sai + .5, v)); q.uT.value = t; q.uCurva.value = .06 + .5 * (1 - a + b)
       })
       if (c.rolo && this.rolo) {
@@ -170,19 +196,25 @@ export default class Cena3D {
         const r = sua(-.55, .1, e), f = sua(H - 1, H - .3, e); this.anel.visible = r > 0 && f < 1
         this.anelV = sm(this.anelV, this.calmo ? 0 : .16, 1.6); this.anelA += this.anelV * dt * 2.2
         this.anel.rotation.set(.13 + this.pt.sy * -.15, this.anelA + (1 - r) * -2.4, 0); this.anel.position.set(this.fx, this.fy + .1 + f * 6, -1.1 - (1 - r) * 9); this.anel.scale.setScalar(this.largo ? 1.25 : Math.min(1, this.mw / 1.9))
-        this.anel.children.forEach(m => { m.material.uniforms.uR.value = r; m.material.uniforms.uT.value = t })
+        this.anel.children.forEach((m, k) => { m.rotation.y = k / this.anel.children.length * Math.PI * 2 + this.giro(m, dt); m.material.uniforms.uR.value = r; m.material.uniforms.uT.value = t })
       }
       if (c.arvore) {
         const r = sua(-.75, .35, e), f = sua(H - 1, H - .25, e); this.arv.visible = r > 0 && f < 1
         this.arvV = sm(this.arvV || 0, 0, 1.6); this.arvA += dt * ((this.calmo ? .03 : .3) + this.arvV * 1.6)
         this.arv.rotation.set(.06, this.arvA, 0); this.arv.position.set(this.fx, this.fy + (this.largo ? -.35 : .38) + f * 7, 0); this.arv.scale.setScalar(this.largo ? 1.22 : Math.min(.8, this.mw / 2.3))
         this.uA.uForma.value = r; this.uA.uT.value = t; const inv = this.arv.quaternion.clone().invert()
-        this.enf.forEach(m => { m.quaternion.copy(inv); m.material.uniforms.uR.value = sua(.75, 1, r) })
+        this.enf.forEach(m => { m.quaternion.copy(inv); const gi = this.giro(m, dt), b = m.userData.b || (m.userData.b = m.scale.x); m.scale.setScalar(b * (1 + Math.sin(gi / 2) * .9)); m.material.uniforms.uR.value = sua(.75, 1, r) })
         this.brilho = sm(this.brilho, 0, .35); this.est.quaternion.copy(inv); this.est.scale.setScalar((1.7 + this.brilho * 1.5) * sua(.7, 1, r)); this.est.material.uniforms.uT.value = t; this.est.material.uniforms.uBr.value = this.brilho
         this.uN.uR.value = Math.max(at < 0 ? .7 * +this.aceso : .22, r * (1 - f)); if (at > i) this.uN.uR.value = 0
       }
       if (c.trigo) { if (e > -.1 && e < H && !this.fez) { this.fez = 1; this.fogo = 0; this.fg.position.z = -3 } if (e < -1) this.fez = 0 }
     })
+    let vivo = false
+    this.cs.forEach((c, i) => {
+      c.v += dt; const o = this.o, s = c.v < 2 ? c.t * Math.min(1, c.v * 9) * sua(2, 1.2, c.v) : 0
+      if (s) { vivo = true; o.position.set(c.x + c.a * c.v, c.y + c.b * c.v - 1.5 * c.v * c.v, c.z + c.c * c.v); o.rotation.set(c.r * .3, c.r + c.g * c.v, Math.sin(c.r + c.v * 3) * .4) }
+      o.scale.setScalar(s); o.updateMatrix(); this.cor.setMatrixAt(i, o.matrix)
+    }); this.cor.visible = vivo; this.cor.instanceMatrix.needsUpdate = true
     this.fogo += dt; this.uG.uF.value = this.fogo; this.fg.visible = this.fogo < 6; this.fg.position.x = this.fx; this.uN.uT.value = t
   }
   desenha() {
