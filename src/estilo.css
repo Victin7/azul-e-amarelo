@@ -62,3 +62,4 @@ section{position:relative;height:calc(var(--h)*100svh)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-height:760px){.acesa:has(.visivel) h1{font-size:40px}.acesa:has(.visivel) .linha{font-size:19px;margin-top:4px}.acesa:has(.visivel) .role{display:none}}
 .acesa:has(.visivel) .role{display:none}
+@media(max-height:720px) and (max-aspect-ratio:1/1){h2{font-size:32px}.texto{padding-bottom:22px}.texto h2+p{margin-top:8px;font-size:18px}.contador{margin-top:8px}.contador b{font-size:34px}.nota{margin-top:6px}.bilhete{height:72px;margin-top:10px}}

@@ -13,7 +13,7 @@ const arquivo = i => `./fotos/${String(i).padStart(2, '0')}.webp`
 
 function Contador() {
   const h = new Date(), d = Math.max(0, Math.round((new Date(h.getFullYear(), h.getMonth(), h.getDate()) - NATAL_1) / 864e5))
-  return <p className="contador"><b>{d}</b> dias desde aquele Natal</p>
+  return <p className="contador"><b>{d}</b> dias desde que você chegou</p>
 }
 function Bilhete() {
   const [v, set] = useState(false)
@@ -109,7 +109,7 @@ function App() {
         {aceso && <div className="titulo">
           <p className="chegou">Aí você chegou.</p>
           <h1>Azul e Amarelo</h1>
-          <p className="linha">Um filme de Natal sobre nós dois.</p>
+          <p className="linha">O nosso filme de Natal.</p>
           <p className="role">Role para assistir</p></div>}
         <Musica aceso={aceso} ctrl={ctrl} aoPronto={() => { if (eng.current) eng.current.player = true }} aoTocar={tocou} />
       </section>
